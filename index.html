@@ -3,95 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Downtime Monitor MFQC</title>
+    <title>Downtime Monitor Table</title>
     <style>
-        body { 
-            font-family: 'Segoe UI', Arial, sans-serif; 
-            background-color: #0f172a; 
-            color: #f8fafc; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            justify-content: center; 
-            height: 100vh; 
-            margin: 0; 
-        }
-        .container {
-            background: #1e293b;
-            padding: 2rem;
-            border-radius: 1rem;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-            text-align: center;
-            border: 1px solid #334155;
-            min-width: 300px;
-        }
-        h1 { color: #38bdf8; margin-bottom: 0.5rem; }
-        .status-label { color: #94a3b8; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; }
-        .data-value { 
-            font-size: 5rem; 
-            font-weight: 800; 
-            margin: 1rem 0; 
-            color: #22c55e; /* Warna Hijau */
-            text-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
-        }
-        .unit { font-size: 1.5rem; color: #94a3b8; }
-        .footer { margin-top: 2rem; font-size: 0.8rem; color: #64748b; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #0f172a; color: #f8fafc; padding: 40px; display: flex; flex-direction: column; align-items: center; }
+        h1 { color: #38bdf8; margin-bottom: 20px; }
+        table { width: 100%; max-width: 800px; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        th { background-color: #334155; color: #38bdf8; padding: 15px; text-align: left; text-transform: uppercase; font-size: 0.8rem; }
+        td { padding: 15px; border-bottom: 1px solid #334155; font-size: 1rem; }
+        tr:hover { background-color: #2d3748; }
+        .status-online { color: #22c55e; font-weight: bold; margin-right: 5px; }
+        .loading { color: #94a3b8; font-style: italic; text-align: center; padding: 20px; }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <div class="status-label">Live Monitoring</div>
-        <h1>Downtime MFQC</h1>
-        <hr style="border: 0; border-top: 1px solid #334155; margin: 1.5rem 0;">
-        
-        <div class="status-label">Nilai Sensor saat ini:</div>
-        <div id="data-display" class="data-value">--</div>
-        <div class="unit">Unit / Celcius</div>
-    </div>
+    <h1>Downtime Monitoring System</h1>
 
-    <div class="footer">Terhubung ke Firebase Realtime Database</div>
+    <table>
+        <thead>
+            <tr>
+                <th>System</th>
+                <th>Task Terkini</th>
+                <th>Waktu Dibutuhkan</th>
+            </tr>
+        </thead>
+        <tbody id="table-body">
+            <tr>
+                <td colspan="3" class="loading">Menghubungkan ke database Firebase...</td>
+            </tr>
+        </tbody>
+    </table>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
-        // --- GANTI DENGAN CONFIG MILIKMU DARI FIREBASE SETTINGS ---
+        // Konfigurasi Firebase milikmu
         const firebaseConfig = {
-  apiKey: "AIzaSyCh_NUL5RpCzlawGHuIeS6ZOb4h3do8ShM",
-  authDomain: "downtime-full-mfqc.firebaseapp.com",
-  databaseURL: "https://downtime-full-mfqc-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "downtime-full-mfqc",
-  storageBucket: "downtime-full-mfqc.firebasestorage.app",
-  messagingSenderId: "110834344549",
-  appId: "1:110834344549:web:b4c83cf659afa795261c8c",
-  measurementId: "G-XWBM2ZCY93"
-};
-
+            apiKey: "AIzaSyCh_NUL5RpCzlawGHuIeS6ZOb4h3do8ShM",
+            authDomain: "downtime-full-mfqc.firebaseapp.com",
+            databaseURL: "https://downtime-full-mfqc-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "downtime-full-mfqc",
+            storageBucket: "downtime-full-mfqc.firebasestorage.app",
+            messagingSenderId: "110834344549",
+            appId: "1:110834344549:web:b4c83cf659afa795261c8c",
+            measurementId: "G-XWBM2ZCY93"
+        };
 
         // Inisialisasi Firebase
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
+        const tableBody = document.getElementById('table-body');
 
-        // Ambil elemen HTML untuk update angka
-        const displayElement = document.getElementById('data-display');
+        // Mendengarkan data dari root '/' secara Real-time
+        const dataRef = ref(db, '/');
 
-        // Referensi ke path data di Firebase (Sesuaikan dengan nama path di Wokwi, misal "Suhu")
-        const dataRef = ref(db, 'Suhu');
-
-        // Fungsi Listen Data Real-time
         onValue(dataRef, (snapshot) => {
-            const val = snapshot.val();
-            if (val !== null) {
-                displayElement.innerText = val;
-                console.log("Data diterima: ", val);
+            const data = snapshot.val();
+            if (data) {
+                // Mengisi tabel dengan data dari Firebase
+                // Pastikan di Wokwi kamu mengirim key "Task" dan "Waktu"
+                tableBody.innerHTML = `
+                    <tr>
+                        <td><span class="status-online">●</span> ESP32-Wokwi</td>
+                        <td>${data.Task || "Menunggu data..."}</td>
+                        <td>${data.Waktu || "0"} Menit</td>
+                    </tr>
+                `;
             } else {
-                displayElement.innerText = "0";
+                tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center">Database kosong. Kirim data dari Wokwi!</td></tr>';
             }
         }, (error) => {
-            console.error("Error mengambil data: ", error);
-            displayElement.innerText = "Err";
-            displayElement.style.color = "#ef4444"; // Merah jika error
+            console.error(error);
+            tableBody.innerHTML = `<tr><td colspan="3" style="color:red; text-align:center">Error: Periksa Rules Database Anda</td></tr>`;
         });
     </script>
 </body>
